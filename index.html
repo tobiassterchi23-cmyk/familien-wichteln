@@ -1,0 +1,294 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Familien-Wichteln 🎄</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(145deg, #123b30, #071e19);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 430px;
+            background: #ffffff;
+            color: #24352e;
+            border-radius: 20px;
+            padding: 30px 22px;
+            text-align: center;
+            box-shadow: 0 12px 35px #0005;
+        }
+
+        h1 {
+            color: #174c39;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64736b;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .names {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .name-button {
+            padding: 17px 10px;
+            border: 2px solid #dce8df;
+            border-radius: 12px;
+            background: #f5faf6;
+            color: #174c39;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .name-button:hover:not(:disabled) {
+            background: #e1f0e5;
+            border-color: #397b54;
+        }
+
+        .name-button:disabled {
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        .status {
+            margin-top: 24px;
+            padding: 13px;
+            background: #edf5ef;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #174c39;
+        }
+
+        .message {
+            margin-top: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .result {
+            margin-top: 22px;
+            padding: 20px;
+            background: #fff5df;
+            border-radius: 12px;
+            color: #714c13;
+        }
+
+        .result h2 {
+            font-size: 25px;
+            margin: 10px 0;
+        }
+
+        .footer {
+            margin-top: 25px;
+            color: #8a978f;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🎄 Familien-Wichteln 🎄</h1>
+
+    <p class="subtitle">
+        Wähle den Namen deiner ursprünglich gezogenen Person.
+        Jeder Name kann nur einmal vergeben werden.
+    </p>
+
+    <div class="names" id="names"></div>
+
+    <div class="status" id="status">
+        Lade Abstimmungen ...
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div id="result"></div>
+
+    <div class="footer">
+        Frohe Weihnachten! 🎁
+    </div>
+
+</div>
+
+<script>
+    // Supabase connection
+    const SUPABASE_URL =
+        "https://hfmdbivtlevbyinsgkcj.supabase.co";
+
+    const SUPABASE_KEY =
+        "sb_publishable_Ne3lTV7qmSDfDnIg6IuJXQ_pckqwu7s";
+
+    const db = supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    // Family members
+    const family = [
+        "Tobias",
+        "Leonie",
+        "Chantal",
+        "Katrin",
+        "Samuel"
+    ];
+
+    // Check whether this browser has already voted
+    let alreadyVoted =
+        localStorage.getItem("wichtel_voted") === "true";
+
+    // Display all names
+    function displayNames() {
+
+        const container = document.getElementById("names");
+
+        container.innerHTML = "";
+
+        family.forEach(name => {
+
+            const button = document.createElement("button");
+
+            button.className = "name-button";
+            button.textContent = name;
+
+            button.onclick = () => selectName(name);
+
+            button.disabled = alreadyVoted;
+
+            container.appendChild(button);
+
+        });
+    }
+
+    // Load current voting progress
+    async function updateStatus() {
+
+        const { data, error } =
+            await db.rpc("get_progress");
+
+        if (error) {
+            document.getElementById("status").textContent =
+                "Fehler beim Laden der Abstimmungen.";
+            console.error(error);
+            return;
+        }
+
+        document.getElementById("status").textContent =
+            "Bereits abgestimmt: " + data + " / 4";
+
+        if (data === 4) {
+            await showResult();
+        }
+    }
+
+    // Select a name
+    async function selectName(name) {
+
+        if (alreadyVoted) {
+            return;
+        }
+
+        const confirmed = confirm(
+            "Möchtest du wirklich " + name +
+            " auswählen?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        document.getElementById("message").textContent =
+            "Auswahl wird gespeichert ...";
+
+        const { data, error } = await db.rpc(
+            "select_wichtel",
+            { p_name: name }
+        );
+
+        if (error) {
+            document.getElementById("message").textContent =
+                "Fehler: Bitte versuche es erneut.";
+            console.error(error);
+            return;
+        }
+
+        if (data !== true) {
+            document.getElementById("message").textContent =
+                "Dieser Name wurde bereits gewählt oder alle Abstimmungen sind abgeschlossen.";
+            return;
+        }
+
+        alreadyVoted = true;
+
+        localStorage.setItem("wichtel_voted", "true");
+
+        document.getElementById("message").textContent =
+            "Deine Auswahl wurde erfolgreich gespeichert. Vielen Dank! 🎁";
+
+        displayNames();
+
+        await updateStatus();
+    }
+
+    // Show the remaining name
+    async function showResult() {
+
+        const { data, error } =
+            await db.rpc("get_last_name");
+
+        if (error) {
+            console.error(error);
+            return;
+        }
+
+        if (data) {
+            document.getElementById("result").innerHTML = `
+                <div class="result">
+                    <div>🎁</div>
+                    <h3>Alle haben abgestimmt!</h3>
+                    <p>Der letzte übrig gebliebene Wichtel ist:</p>
+                    <h2>${data}</h2>
+                    <p>Frohe Weihnachten! 🎄</p>
+                </div>
+            `;
+        }
+    }
+
+    // Initialize website
+    displayNames();
+    updateStatus();
+
+    // Refresh progress every 5 seconds
+    setInterval(updateStatus, 5000);
+
+</script>
+
+</body>
+</html>
