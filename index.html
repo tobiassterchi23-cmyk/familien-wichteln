@@ -129,7 +129,6 @@
 
     <div class="message" id="message"></div>
 
-    <div id="result"></div>
 
     <div class="footer">
         Frohe Weihnachten! 🎁
@@ -202,9 +201,6 @@
         document.getElementById("status").textContent =
             "Bereits abgestimmt: " + data + " / 4";
 
-        if (data === 4) {
-            await showResult();
-        }
     }
 
     // Select a name
@@ -249,23 +245,13 @@
         localStorage.setItem("wichtel_voted", "true");
 
         document.getElementById("message").textContent =
-            "Deine Auswahl wurde erfolgreich gespeichert. Vielen Dank! 🎁";
+            "Deine Auswahl wurde erfolgreich gespeichert. Merci! 🎁";
 
         displayNames();
 
         await updateStatus();
     }
 
-    // Show the remaining name
-    async function showResult() {
-
-        const { data, error } =
-            await db.rpc("get_last_name");
-
-        if (error) {
-            console.error(error);
-            return;
-        }
 
         if (data) {
             document.getElementById("result").innerHTML = `
